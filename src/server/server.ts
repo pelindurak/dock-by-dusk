@@ -17,7 +17,6 @@ const totalKey = (user: string, day: string) =>
   `lf:v2:total:${user}:${weekStart(day)}`
 const dailyRank = (day: string) => `lf:v2:daily:${day}`
 const weeklyRank = (day: string) => `lf:v2:week:${weekStart(day)}`
-const tutorialKey = (user: string) => `lf:v2:tutorial:${user}`
 
 function json(res: ServerResponse, data: unknown, status = 200) {
   res.writeHead(status, {
@@ -48,21 +47,18 @@ async function profile(now: Date, user?: string) {
   const result = {
     now: now.toISOString(),
     signedIn: Boolean(user),
-    seen: false,
     weekly: 0,
     best: {} as Record<string, number>,
   }
   if (!user) return result
   const today = utcDay(now)
   const days = playableDays(today)
-  const [seen, total, ...attempts] = await redis.mGet([
-    tutorialKey(user),
+  const [total, ...attempts] = await redis.mGet([
     totalKey(user, today),
     ...days.map(day => key(user, day)),
   ])
   return {
     ...result,
-    seen: seen === '1',
     weekly: Number(total ?? 0),
     best: Object.fromEntries(
       days.flatMap((day, index) => {
@@ -172,18 +168,10 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       navigateTo: url,
     })
   }
-  if (
-    path !== '/api/tutorial' &&
-    path !== '/api/attempt' &&
-    path !== '/api/comment'
-  ) {
+  if (path !== '/api/attempt' && path !== '/api/comment') {
     return json(res, {}, 404)
   }
   if (!user) return json(res, {}, 401)
-  if (path === '/api/tutorial') {
-    await redis.set(tutorialKey(user), '1')
-    return json(res, {})
-  }
   const payload = await body(req).catch(() => undefined)
   const day = payload?.day
   if (!day || !playableDays(today).includes(day)) return json(res, {}, 400)

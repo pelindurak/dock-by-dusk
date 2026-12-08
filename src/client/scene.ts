@@ -3,13 +3,7 @@ export function art(name: string, className = '') {
 }
 
 export function figure(portrait: number, seated = false) {
-  const colors = seated
-    ? ['navy', 'coral', 'green', 'red']
-    : ['blue', 'pink', 'green', 'orange', 'purple']
-  return art(
-    `${seated ? 'seated' : 'standing'}-${colors[portrait % colors.length]}`,
-    'figure',
-  )
+  return art(`${seated ? 'seated' : 'standing'}-${portrait}`, 'figure')
 }
 
 // Positions inside the 190 by 93 pixel ferry sprite.

@@ -17,9 +17,14 @@ import {
 } from '../shared/puzzle.ts'
 import {art, figure, menuFerry, seatPosition, stat} from './scene.ts'
 
+const shoreNames: Record<Shore, string> = {
+  A: 'Ashwake',
+  B: 'Brinewick',
+  C: 'Cinderfin',
+}
+
 type Profile = {
   now: string
-  seen: boolean
   signedIn: boolean
   weekly: number
   best: Record<string, number>
@@ -40,7 +45,6 @@ const edition = element('#edition')
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 let profile: Profile = {
   now: new Date().toISOString(),
-  seen: false,
   signedIn: false,
   weekly: 0,
   best: {},
@@ -57,7 +61,6 @@ let target: Shore
 let history: Move['deck'][]
 let expanded = new Set<Shore>()
 let feedback = ''
-let view = ''
 let submission: Promise<void> | undefined
 
 function correctedTime() {
@@ -102,7 +105,6 @@ function updateClock() {
 }
 
 function menu() {
-  view = 'menu'
   edition.textContent = 'DAILY PUZZLE'
   show(
     `<section class="harbor sunset">
@@ -126,7 +128,6 @@ function menu() {
 }
 
 function begin(date: string, training = false) {
-  view = 'play'
   day = date
   practice = training
   board = training ? tutorial : dailyBoard(day)
@@ -153,7 +154,7 @@ function preference(passenger: Passenger) {
 }
 
 function riderLabel(rider: Passenger) {
-  return `${rider.name}, ${wish(rider)}, gets off at ${rider.to}`
+  return `${rider.name}, ${wish(rider)}, gets off at ${shoreNames[rider.to]}`
 }
 
 function wish(rider: Passenger) {
@@ -176,10 +177,10 @@ function wishIcon(rider: Passenger) {
 }
 
 const lessons = [
-  'Tap Ada, then an empty seat. Select shore B and sail. Each crossing advances the clock toward dusk.',
-  'Milo wants a window. Seat him in the window row, then sail to C.',
-  'Pia wants the snack kiosk. Seat her next to the kiosk and sail to A.',
-  'Ari wants to ride with Nora. Put both aboard, then sail to B.',
+  `Tap Ada, then an empty seat. Select ${shoreNames.B} and sail. Each crossing advances the clock toward dusk.`,
+  `Milo wants a window. Seat him in the window row, then sail to ${shoreNames.C}.`,
+  `Pia wants the snack kiosk. Seat her next to the kiosk and sail to ${shoreNames.A}.`,
+  `Ari wants to ride with Nora. Put both aboard, then sail to ${shoreNames.B}.`,
 ]
 const tutorialRoute: Shore[] = ['B', 'C', 'A', 'B']
 
@@ -214,11 +215,11 @@ function renderPlay(focus?: string, boardedSeat?: number) {
     `<section class="play" aria-label="Ferry crossing">
     <h1 tabindex="-1" class="sr-only">Crossing ${round.sailed + 1} of ${board.departures}, ${time}${lastRide ? ', last ferry' : ''}</h1>
     <div class="harbor scene phase-${Math.round(daylight * 4)}">
-      <div class="horizon" aria-hidden="true">${art('cloud', 'cloud')}${art('island', 'island')}</div>
-      <div class="stats">${stat('Time', time, 'time')}${stat('Coins', String(round.coins), 'coin')}${stat('Now at', `Shore ${round.shore}`, 'location')}</div>
+      <div class="horizon" aria-hidden="true">${art('cloud', 'cloud')}</div>
+      <div class="stats">${stat('Time', time, 'time')}${stat('Coins', String(round.coins), 'coin')}${stat('Now at', shoreNames[round.shore], 'location')}</div>
       <nav class="destination" aria-label="Choose a destination"><strong>Next destination</strong>
         <button id="previous-shore" data-action="target" data-value="${destinations.find(s => s !== target)}" aria-label="Previous destination">${art('left')}</button>
-        <output aria-live="polite">${target}</output>
+        <output aria-live="polite">${shoreNames[target]}</output>
         <button id="next-shore" data-action="target" data-value="${destinations.find(s => s !== target)}" aria-label="Next destination">${art('right')}</button>
       </nav>
       <section class="boat" aria-label="Ferry deck">
@@ -231,20 +232,26 @@ function renderPlay(focus?: string, boardedSeat?: number) {
           })
           .join('')}
       </section>
-      <div class="quay"><div class="lanes">${destinations
+      <div class="quay">
+      <div class="mooring" aria-hidden="true">
+        <span class="mooring-post"></span><span class="mooring-rope"></span>
+        <span class="mooring-post"></span><span class="mooring-rope"></span>
+        <span class="mooring-post"></span>
+      </div><div class="lanes">${destinations
         .map(shore => {
           const riders = waiting
             .map(id => passengerAt(board, id))
             .filter(r => r.to === shore)
-          return `<section class="lane" aria-label="Gate ${shore}"><button class="gate" id="gate-${shore}" data-action="target" data-value="${shore}" aria-label="Set destination to shore ${shore}" aria-pressed="${target === shore}"><span>${shore}</span></button>
+          const name = shoreNames[shore]
+          return `<section class="lane" aria-label="${name} gate"><button class="gate" id="gate-${shore}" data-action="target" data-value="${shore}" aria-label="Set destination to ${name}" aria-pressed="${target === shore}"><span>${name}</span></button>
           <div class="queue">${riders.map(r => `<button class="passenger" id="rider-${r.id}" data-action="rider" data-value="${r.id}" aria-label="${riderLabel(r)}" aria-pressed="${selected === r.id}">${figure(r.portrait)}</button>`).join('')}</div></section>`
         })
         .join('')}</div></div>
-      ${selected !== null ? `<aside class="speech panel ${deck.includes(selected) ? 'aboard' : 'ashore'}" role="status"><div>Gets off at shore ${passengerAt(board, selected).to}</div><div>${wishIcon(passengerAt(board, selected))} ${wish(passengerAt(board, selected))}</div></aside>` : ''}
+      ${selected !== null ? `<aside class="speech panel ${deck.includes(selected) ? 'aboard' : 'ashore'}" role="status"><div>Gets off at ${shoreNames[passengerAt(board, selected).to]}</div><div>${wishIcon(passengerAt(board, selected))} ${wish(passengerAt(board, selected))}</div></aside>` : ''}
     <p class="${practice ? 'lesson' : 'sr-only'} hint" role="status">${practice ? hint : feedback || hint}</p>
       <div class="action-bar"><button id="undo" data-action="undo" ${history.length ? '' : 'disabled'}>${art('undo')}Undo</button>
       ${canReturn ? '<button class="return" data-action="return" aria-label="Return rider to the quay" title="Return rider to the quay">↩</button>' : ''}
-      <button class="primary" id="sail" data-action="sail" ${canSail ? '' : 'disabled'}>${art('play')}${lastRide ? 'Last ferry' : 'Sail'} to ${target}</button></div>
+      <button class="primary" id="sail" data-action="sail" ${canSail ? '' : 'disabled'}>${art('play')}${lastRide ? 'Last ferry' : 'Sail'} to ${shoreNames[target]}</button></div>
     </div>
 
     <section class="forecast" aria-label="Other shores">${destinations.map(forecast).join('')}</section>
@@ -270,7 +277,7 @@ function forecast(shore: Shore) {
   })
   const line = next.map(item => `+${item.ids.length}`).join(' / ')
   return `<details data-shore="${shore}" ${expanded.has(shore) ? 'open' : ''}>
-    <summary>Shore ${shore} · ${round.queues[shore].length} waiting${line ? ` <span>Next ${line}</span>` : ''}</summary>
+    <summary>${shoreNames[shore]} · ${round.queues[shore].length} waiting${line ? ` <span>Next ${line}</span>` : ''}</summary>
     <div class="forecast-body">
       ${round.queues[shore].map(forecastRider).join('') || '<p>Nobody waiting.</p>'}
       ${next
@@ -288,7 +295,7 @@ function forecast(shore: Shore) {
 
 function forecastRider(id: number) {
   const rider = passengerAt(board, id)
-  return `<p>${rider.name} → ${rider.to} · ${preference(rider)}</p>`
+  return `<p>${rider.name} → ${shoreNames[rider.to]} · ${preference(rider)}</p>`
 }
 
 function chooseSeat(index: number) {
@@ -325,7 +332,7 @@ async function cross() {
   stage.querySelectorAll('button').forEach(button => {
     button.disabled = true
   })
-  element('.hint', stage).textContent = `Sailing to shore ${move.to}…`
+  element('.hint', stage).textContent = `Sailing to ${shoreNames[move.to]}…`
   if (window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) {
     await new Promise(resolve => setTimeout(resolve, 460))
   }
@@ -333,18 +340,17 @@ async function cross() {
   round = sail(board, round, move)
   log.push(move)
   resetDock()
-  feedback = `Arrived at ${round.shore}. +$${round.coins - previous.coins}.`
+  feedback = `Arrived at ${shoreNames[round.shore]}. +$${round.coins - previous.coins}.`
   if (round.sailed < board.departures) renderPlay('h1')
   else result()
 }
 
 function result() {
-  view = 'result'
   show(
     `<section class="result"><h1 tabindex="-1">$${round.coins}</h1>
     <p>Dusk · 18:00 · Ferry service closed</p>
     <p>${round.delivered} delivered · $${round.tips} in tips</p>
-    <p id="save-status" role="status"></p>
+    ${practice ? '' : '<p id="save-status" role="status"></p>'}
     <button class="primary" data-action="replay">${practice ? 'Play Today' : 'Play again'}</button>
     ${
       practice
@@ -358,19 +364,7 @@ function result() {
   </section>`,
     'h1',
   )
-  if (practice) {
-    if (!profile.seen && profile.signedIn) {
-      void request('/api/tutorial', {})
-        .then(() => {
-          profile.seen = true
-        })
-        .catch(() => {
-          const status = root.querySelector('#save-status')
-          if (view === 'result' && practice && status)
-            status.textContent = 'Could not save tutorial progress.'
-        })
-    } else if (local) profile.seen = true
-  } else save()
+  if (!practice) save()
 }
 
 function save() {
@@ -406,7 +400,6 @@ function save() {
 }
 
 function week() {
-  view = 'week'
   const today = utcDay(correctedTime())
   show(
     `<section class="menu"><h1 tabindex="-1">This Week</h1><p>$${profile.weekly} this week</p>
@@ -423,7 +416,6 @@ function week() {
 }
 
 async function leaderboard() {
-  view = 'leaderboard'
   show(
     '<section class="menu"><h1 tabindex="-1">Leaderboard</h1><div id="rankings" role="status">Loading scores…</div></section>',
     'h1',

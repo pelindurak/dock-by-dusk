@@ -84,14 +84,11 @@ img {
   background: #174b53;
   color: #fff5dc;
 }
-body:has(.sunset) .masthead {
+body:has(.sunset, .scene) .masthead {
   display: none;
 }
 .wordmark {
   font-size: 1.1rem;
-}
-body:has(.scene) .masthead {
-  order: 2;
 }
 main {
   display: flex;
@@ -251,10 +248,18 @@ main {
   width: calc(570 * var(--u));
   aspect-ratio: 190 / 93;
   left: 50%;
-  top: 23.56%;
   translate: -50% 0;
   background: url('art/ferry.png') center / 100% 100%;
   z-index: 1;
+}
+.scene {
+  --scene-lift: 5%;
+  --dock-top: calc(57.78% - var(--scene-lift));
+  --mooring-pixel: calc(3 * var(--u));
+}
+.scene .boat {
+  bottom: calc(100% - var(--dock-top) + var(--edge) + 3px);
+  z-index: auto;
 }
 .menu-boat {
   width: calc(760 * var(--u));
@@ -304,7 +309,7 @@ main {
   border-color: var(--ink);
 }
 .horizon {
-  height: 22.22%;
+  height: calc(32% - var(--scene-lift));
   background: linear-gradient(
     var(--sky1) 30%,
     var(--sky2) 30% 65%,
@@ -341,11 +346,6 @@ main {
   top: 60%;
   width: calc(108 * var(--u));
 }
-.island {
-  width: calc(144 * var(--u));
-  left: 70%;
-  bottom: 0;
-}
 .stats {
   position: absolute;
   left: 2.22%;
@@ -354,7 +354,7 @@ main {
   gap: calc(22 * var(--u));
 }
 .stats .stat {
-  width: calc(196 * var(--u));
+  width: calc(220 * var(--u));
   font-size: calc(28 * var(--u));
 }
 .destination {
@@ -391,13 +391,14 @@ main {
   --light: #1f6670;
   --shade: #0f3a41;
   color: #ffd24a;
-  aspect-ratio: 1.35;
-  font-size: 1.65em;
+  aspect-ratio: auto;
+  padding-inline: 0.55em;
+  font-size: 1em;
   font-weight: 700;
 }
 .quay {
   position: absolute;
-  top: 57.78%;
+  top: var(--dock-top);
   bottom: 0;
   left: 50%;
   translate: -50% 0;
@@ -406,19 +407,45 @@ main {
   background-size: calc(240 * var(--u)) calc(120 * var(--u));
   outline: var(--edge) solid var(--ink);
 }
+.mooring {
+  --post-width: 22px;
+  --post-height: 46px;
+  display: grid;
+  grid-template-columns: var(--post-width) 1fr var(--post-width) 1fr var(
+      --post-width
+    );
+  position: absolute;
+  inset-inline: calc(-1 * var(--edge));
+  top: calc(-1 * var(--post-height) - var(--edge));
+  height: calc(var(--post-height) + 10 * var(--mooring-pixel));
+  padding-inline: calc(var(--edge) + 2px);
+  background:
+    url('art/mooring.png') bottom / auto calc(10 * var(--mooring-pixel))
+    repeat-x;
+  pointer-events: none;
+}
+.mooring-post {
+  height: var(--post-height);
+  background: url('art/mooring-post.png') center / contain no-repeat;
+}
+.mooring-rope {
+  margin-top: 24px;
+  height: 18px;
+  background: url('art/mooring-rope.png') center / 100% 100% no-repeat;
+}
 .lanes {
   display: flex;
   position: absolute;
   inset: 4% 11% 22%;
   justify-content: center;
 }
-.lanes::before {
+.quay::before {
   content: '';
   position: absolute;
   left: 50%;
   translate: -50% 0;
   top: 0;
-  height: 90%;
+  bottom: 0;
   width: var(--edge);
   background: #c27a2e;
   outline: var(--edge) solid var(--ink);
@@ -430,14 +457,16 @@ main {
 }
 .gate {
   position: relative;
+  top: -4%;
   width: calc(240 * var(--u));
   aspect-ratio: 1;
-  background: url('art/gate.png') center / contain;
+  background: url('art/gate.png') center / contain no-repeat;
 }
 .gate span {
   position: absolute;
-  inset: 36% 0 auto;
-  font-size: calc(33 * var(--u));
+  inset: 52% 0 auto;
+  transform: translateY(-50%);
+  font-size: calc(22 * var(--u));
   color: #fff5dc;
 }
 .gate[aria-pressed='true'] span {
@@ -638,27 +667,18 @@ main {
   .menu-stats .stat {
     font-size: calc(22 * var(--u));
   }
-  .boat,
-  .menu-boat {
+  .boat {
     width: calc(380 * var(--u));
     left: 50%;
-    top: 22.51%;
   }
   .menu-boat {
     top: auto;
     bottom: .7%;
   }
-  .horizon {
-    height: 20.85%;
-  }
   .horizon .cloud {
     left: 7%;
-    top: 85%;
+    top: 78%;
     width: calc(72 * var(--u));
-  }
-  .island {
-    width: calc(96 * var(--u));
-    left: 65%;
   }
   .stats {
     left: 3.59%;
@@ -678,8 +698,11 @@ main {
     height: calc(56 * var(--u));
     font-size: calc(18 * var(--u));
   }
+  .scene {
+    --dock-top: calc(50.24% - var(--scene-lift));
+    --mooring-pixel: calc(2 * var(--u));
+  }
   .quay {
-    top: 50.24%;
     width: 100%;
     background-size: calc(160 * var(--u)) calc(80 * var(--u));
   }
@@ -690,7 +713,7 @@ main {
     width: calc(160 * var(--u));
   }
   .gate span {
-    font-size: calc(22 * var(--u));
+    font-size: calc(15 * var(--u));
   }
   .queue {
     top: calc(106 * var(--u));
