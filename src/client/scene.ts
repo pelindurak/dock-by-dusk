@@ -6,11 +6,11 @@ export function figure(portrait: number, seated = false) {
   return art(`${seated ? 'seated' : 'standing'}-${portrait}`, 'figure')
 }
 
-// Positions inside the 190 by 93 pixel ferry sprite.
+// Align the back row with the windows and the first column with the kiosk.
 export function seatPosition(index: number) {
   const aisle = index % 2
   const column = 2 - Math.floor(index / 2)
-  return `left:${(100 * (31 + column * 36 - aisle * 11)) / 190}%;top:${(100 * (30 + aisle * 12)) / 93}%;z-index:${1 + aisle}`
+  return `left:${21 + column * 18 - aisle * 5}%;top:${42 + aisle * 16}%;z-index:${1 + aisle}`
 }
 
 export function menuFerry() {

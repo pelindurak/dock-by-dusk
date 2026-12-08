@@ -7,8 +7,8 @@ const assets = new Map([
   ['/game.js', ['game.js', 'text/javascript; charset=utf-8']],
   ['/harbor.css', ['harbor.css', 'text/css; charset=utf-8']],
   [
-    '/pixelify-sans-latin-wght-normal.woff2',
-    ['pixelify-sans-latin-wght-normal.woff2', 'font/woff2'],
+    '/nunito-latin-wght-normal.woff2',
+    ['nunito-latin-wght-normal.woff2', 'font/woff2'],
   ],
 ])
 
