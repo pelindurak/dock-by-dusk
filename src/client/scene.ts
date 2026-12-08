@@ -10,17 +10,7 @@ export function figure(portrait: number, seated = false) {
 export function seatPosition(index: number) {
   const aisle = index % 2
   const column = 2 - Math.floor(index / 2)
-  return `left:${21 + column * 18 - aisle * 5}%;top:${42 + aisle * 16}%;z-index:${1 + aisle}`
-}
-
-export function menuFerry() {
-  const portraits = [null, 3, 0, null, 2, 1]
-  return `<div class="boat menu-boat" aria-hidden="true">${portraits
-    .map(
-      (portrait, i) =>
-        `<span class="seat" style="${seatPosition(i)}">${portrait === null ? '' : figure(portrait, true)}</span>`,
-    )
-    .join('')}</div>`
+  return `left:${21 + column * 18 - aisle * 5}%;top:${35.5 + aisle * 7.5}%;z-index:${1 + aisle}`
 }
 
 export function stat(label: string, value: string, icon?: string) {

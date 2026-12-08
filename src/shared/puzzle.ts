@@ -64,7 +64,7 @@ export function preferenceMet(
   }
 }
 
-function arrive(board: Board, queues: Round['queues'], wave: number) {
+export function arrive(board: Board, queues: Round['queues'], wave: number) {
   for (const group of board.waves[wave] ?? []) {
     const queue = queues[passengerAt(board, group[0]).from]
     if (queue.length + group.length <= queueCap) queue.push(...group)

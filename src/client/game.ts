@@ -8,14 +8,16 @@ import {
 } from '../shared/daily.ts'
 import type {Board, Move, Passenger, Round, Shore} from '../shared/puzzle.ts'
 import {
+  arrive,
   passengerAt,
   preferenceMet,
+  queueCap,
   sail,
   seats,
   shores,
   start,
 } from '../shared/puzzle.ts'
-import {art, figure, menuFerry, seatPosition, stat} from './scene.ts'
+import {art, figure, seatPosition, stat} from './scene.ts'
 
 const shoreNames: Record<Shore, string> = {
   A: 'Ashwake',
@@ -58,8 +60,6 @@ let log: Move[]
 let deck: Move['deck']
 let selected: number | null
 let target: Shore
-let history: Move['deck'][]
-let expanded = new Set<Shore>()
 let feedback = ''
 let submission: Promise<void> | undefined
 
@@ -109,9 +109,8 @@ function menu() {
   show(
     `<section class="harbor sunset">
       <div class="sky-decor" aria-hidden="true">${art('prop-sun-setting', 'sun')}${art('prop-cloud-large', 'cloud')}${art('prop-cloud-small', 'cloud far')}${art('prop-birds', 'gull')}</div>
-      ${menuFerry()}
       <div class="menu-column">
-        <h1 class="sign" tabindex="-1">DOCK BY DUSK</h1>
+        <h1 class="sign">DOCK BY DUSK</h1>
         <div class="menu-actions">
           <button class="primary" data-action="today">${art('icon-play')}Play Today</button>
           <button data-action="tutorial">Tutorial</button>
@@ -121,7 +120,6 @@ function menu() {
         <div class="menu-stats">${stat('Next puzzle', '<span id="countdown"></span>', 'icon-sunrise')}${stat('Week total', String(profile.weekly), 'icon-coin')}</div>
       </div>
     </section>`,
-    'h1',
   )
   updateClock()
 }
@@ -132,7 +130,6 @@ function begin(date: string, training = false) {
   board = training ? tutorial : dailyBoard(day)
   round = start(board)
   log = []
-  expanded = new Set()
   feedback = ''
   submission = undefined
   resetDock()
@@ -140,16 +137,13 @@ function begin(date: string, training = false) {
 }
 
 function resetDock() {
-  deck = round.deck.map(rider => rider?.id ?? null)
-  history = []
-  selected = null
+  resetSeating()
   target = round.shore === 'A' ? 'B' : 'A'
 }
 
-function preference(passenger: Passenger) {
-  return passenger.preference === 'Friend'
-    ? `With ${passengerAt(board, passenger.friend).name}`
-    : passenger.preference
+function resetSeating() {
+  deck = round.deck.map(rider => rider?.id ?? null)
+  selected = null
 }
 
 function riderLabel(rider: Passenger) {
@@ -189,12 +183,19 @@ function renderPlay(focus?: string, boardedSeat?: number) {
   edition.textContent = practice ? 'TUTORIAL' : `PUZZLE #${puzzleNumber(day)}`
   const waiting = round.queues[round.shore].filter(id => !deck.includes(id))
   const destinations = shores.filter(shore => shore !== round.shore)
+  const portCount = destinations.reduce(
+    (total, shore) => total + round.queues[shore].length,
+    0,
+  )
   const daylight = round.sailed / board.departures
   const minutes = 360 + Math.round(720 * daylight)
   const hour = Math.floor(minutes / 60)
   const time = `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`
   const lastRide = round.sailed + 1 === board.departures
   const boarding = selected !== null && waiting.includes(selected)
+  const seatingChanged = deck.some(
+    (id, index) => id !== (round.deck[index]?.id ?? null),
+  )
   const hint = practice
     ? lessons[round.sailed]
     : 'Tap a passenger, then a seat. Tap two seats to move or swap.'
@@ -217,12 +218,15 @@ function renderPlay(focus?: string, boardedSeat?: number) {
     <h1 tabindex="-1" class="sr-only">Crossing ${round.sailed + 1} of ${board.departures}, ${time}${lastRide ? ', last ferry' : ''}</h1>
     <div class="harbor scene phase-${Math.round(daylight * 4)}">
       <div class="horizon" aria-hidden="true">${art('prop-cloud-large', 'cloud')}</div>
-      <div class="stats">${stat('Time', time, 'icon-sunrise')}${stat('Coins', String(round.coins), 'icon-coin')}${stat('Now at', shoreNames[round.shore], 'icon-map-pin')}</div>
+      <div class="stats">${stat('Time', time, 'icon-sunrise')}${stat('Coins', String(round.coins), 'icon-coin')}${stat('Now at', shoreNames[round.shore], 'icon-map-pin')}
+        ${seatingChanged ? '<button class="reset-seating primary" data-action="reset-seating">Reset</button>' : ''}
+      </div>
       <nav class="destination" aria-label="Choose a destination"><strong>Next destination</strong>
         <button id="previous-shore" data-action="target" data-value="${destinations.find(s => s !== target)}" aria-label="Previous destination"></button>
         <output aria-live="polite">${shoreNames[target]}</output>
         <button id="next-shore" data-action="target" data-value="${destinations.find(s => s !== target)}" aria-label="Next destination"></button>
       </nav>
+      <aside class="port-overview" aria-label="Waiting at other ports">${destinations.map(forecast).join('')}</aside>
       <section class="boat" aria-label="Ferry deck">
         ${deck
           .map((id, i) => {
@@ -244,59 +248,68 @@ function renderPlay(focus?: string, boardedSeat?: number) {
             .map(id => passengerAt(board, id))
             .filter(r => r.to === shore)
           const name = shoreNames[shore]
-          return `<section class="lane" aria-label="${name} gate"><button class="gate" id="gate-${shore}" data-action="target" data-value="${shore}" aria-label="Set destination to ${name}" aria-pressed="${target === shore}"><span>${name}</span></button>
+          return `<section class="lane" aria-label="${name} queue"><button class="signpost" id="signpost-${shore}" data-action="target" data-value="${shore}" aria-label="Set destination to ${name}" aria-pressed="${target === shore}"><span>${name}</span></button>
           <div class="queue">${riders.map(r => `<button class="passenger" id="rider-${r.id}" data-action="rider" data-value="${r.id}" aria-label="${riderLabel(r)}" aria-pressed="${selected === r.id}">${figure(r.portrait)}</button>`).join('')}</div></section>`
         })
         .join('')}</div></div>
       ${selected !== null ? `<aside class="speech panel ${deck.includes(selected) ? 'aboard' : 'ashore'}" role="status"><div>Gets off at ${shoreNames[passengerAt(board, selected).to]}</div><div>${wishIcon(passengerAt(board, selected))} ${wish(passengerAt(board, selected))}</div></aside>` : ''}
     <p class="${practice ? 'lesson' : 'sr-only'} hint" role="status">${practice ? hint : feedback || hint}</p>
-      <div class="action-bar"><button id="undo" data-action="undo" ${history.length ? '' : 'disabled'}>${art('icon-undo')}Undo</button>
+      <div class="action-bar"><button id="ports" data-action="ports" aria-haspopup="dialog" aria-controls="ports-forecast" aria-label="Ports, ${portCount} waiting across both other ports"><span>Ports</span><span class="ports-count">${portCount}</span></button>
       ${canReturn ? '<button class="return" data-action="return" aria-label="Return rider to the quay" title="Return rider to the quay">↩</button>' : ''}
       <button class="primary" id="sail" data-action="sail" ${canSail ? '' : 'disabled'}>${art('icon-play')}${lastRide ? 'Last ferry' : 'Sail'} to ${shoreNames[target]}</button></div>
     </div>
 
-    <section class="forecast" aria-label="Other shores">${destinations.map(forecast).join('')}</section>
+    <dialog class="ports-sheet" id="ports-forecast" aria-labelledby="ports-heading" aria-describedby="ports-legend">
+      <header class="ports-heading">
+        <div><h2 id="ports-heading">Waiting at other ports</h2>
+        <p id="ports-legend">Letters show where each person is going</p></div>
+        <form method="dialog"><button aria-label="Close ports" autofocus>&times;</button></form>
+      </header>
+      <div class="ports-grid">${destinations.map(forecast).join('')}</div>
+    </dialog>
   </section>`,
     focus,
   )
-  root.querySelectorAll<HTMLDetailsElement>('[data-shore]').forEach(details => {
-    details.addEventListener('toggle', () => {
-      const shore = details.dataset.shore as Shore
-      if (details.open) expanded.add(shore)
-      else expanded.delete(shore)
-    })
-  })
 }
 
 function forecast(shore: Shore) {
-  const next = [1, 2].flatMap(offset => {
-    if (round.sailed + offset >= board.departures) return []
-    const ids = (board.waves[round.sailed + offset] ?? [])
-      .flat()
-      .filter(id => passengerAt(board, id).from === shore)
-    return [{offset, ids}]
-  })
-  const line = next.map(item => `+${item.ids.length}`).join(' / ')
-  return `<details data-shore="${shore}" ${expanded.has(shore) ? 'open' : ''}>
-    <summary>${shoreNames[shore]} · ${round.queues[shore].length} waiting${line ? ` <span>Next ${line}</span>` : ''}</summary>
-    <div class="forecast-body">
-      ${round.queues[shore].map(forecastRider).join('') || '<p>Nobody waiting.</p>'}
-      ${next
-        .map(
-          ({
-            offset,
-            ids,
-          }) => `<p><strong>In ${offset} crossing${offset === 1 ? '' : 's'}</strong></p>
-        ${ids.map(forecastRider).join('') || '<p>No arrivals.</p>'}`,
-        )
-        .join('')}
+  const waiting = round.queues[shore]
+  const nextQueues = {
+    A: [...round.queues.A],
+    B: [...round.queues.B],
+    C: [...round.queues.C],
+  }
+  arrive(board, nextQueues, round.sailed + 1)
+  const arrivals = [1, 2]
+    .map(offset => {
+      const ride = round.sailed + offset
+      if (ride >= board.departures) return ''
+      const count =
+        offset === 1
+          ? nextQueues[shore].length - waiting.length
+          : (board.waves[ride] ?? [])
+              .flat()
+              .filter(id => passengerAt(board, id).from === shore).length
+      const label = offset === 1 ? 'Next ride' : 'Scheduled after'
+      return `<span class="port-arrival${count ? ' has-arrivals' : ''}">${label} +${count}</span>`
+    })
+    .join('')
+  return `<section class="port-card">
+    <header><h3>${shoreNames[shore]}</h3><span>${waiting.length} waiting now</span></header>
+    <div class="port-portraits">
+      ${waiting.map(forecastRider).join('')}
+      ${'<span class="port-portrait" aria-hidden="true"></span>'.repeat(queueCap - waiting.length)}
     </div>
-  </details>`
+    ${arrivals ? `<div class="port-arrivals"><span>New arrivals</span>${arrivals}</div>` : ''}
+  </section>`
 }
 
 function forecastRider(id: number) {
   const rider = passengerAt(board, id)
-  return `<p>${rider.name} → ${shoreNames[rider.to]} · ${preference(rider)}</p>`
+  const label = riderLabel(rider)
+  return `<span class="port-portrait" role="img" aria-label="${label}" title="${label}">
+    ${figure(rider.portrait)}<span class="port-letter" aria-hidden="true">${rider.to}</span>
+  </span>`
 }
 
 function chooseSeat(index: number) {
@@ -311,7 +324,6 @@ function chooseSeat(index: number) {
       renderPlay(`#seat-${index}`)
       return
     }
-    history.push([...deck])
     if (oldSeat >= 0) deck[oldSeat] = occupant
     boarded = oldSeat < 0
     if (boarded)
@@ -494,18 +506,19 @@ root.addEventListener('click', async event => {
     case 'return': {
       const id = selected
       if (id === null) return
-      history.push([...deck])
       deck[deck.indexOf(id)] = null
       selected = null
       feedback = 'Passenger returned to the queue.'
       renderPlay(`#rider-${id}`)
       break
     }
-    case 'undo':
-      deck = history.pop() ?? deck
-      selected = null
-      feedback = 'Last seating change undone.'
-      renderPlay(history.length ? '#undo' : '.seat')
+    case 'reset-seating':
+      resetSeating()
+      feedback = 'Seating reset.'
+      renderPlay('.seat')
+      break
+    case 'ports':
+      element<HTMLDialogElement>('#ports-forecast', root).showModal()
       break
     case 'copy': {
       const field = element<HTMLInputElement>('#share-text', root)
@@ -534,7 +547,7 @@ root.addEventListener('click', async event => {
   }
 })
 
-element('#home').addEventListener('click', () => menu())
+element('#home').addEventListener('click', menu)
 if (!local) {
   try {
     profile = await request<Profile>('/api/profile')

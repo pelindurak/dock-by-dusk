@@ -134,10 +134,22 @@ main {
   left: 61%;
   top: 10%;
 }
-.menu-column {
+.sunset {
+  height: auto;
+  min-height: 100svh;
+  padding: 7.78svh 0 16px 8.33%;
+}
+.sunset::after {
+  content: '';
   position: absolute;
-  left: 8.33%;
-  top: 7.78%;
+  right: 3%;
+  bottom: 5%;
+  width: calc(760 * var(--u));
+  aspect-ratio: 986 / 545;
+  background: url('art/ferry-exterior.png') center / contain no-repeat;
+}
+.menu-column {
+  position: relative;
   width: calc(400 * var(--u));
   display: grid;
   text-align: center;
@@ -173,6 +185,12 @@ main {
 .menu-actions button:not(.primary) {
   --surface: url('art/ui-button-tan.png');
 }
+.menu-actions button,
+.action-bar button {
+  /* Stretch the center artwork while keeping the painted corners and edges proportional. */
+  background: none;
+  border-image: var(--surface) 30 fill / calc(14 * var(--u)) stretch;
+}
 .menu-actions button {
   min-height: calc(76 * var(--u));
   font-size: calc(32 * var(--u));
@@ -198,7 +216,11 @@ main {
   padding: 0.5em 0.25em;
 }
 .stat div {
+  flex: 1;
+  min-width: 0;
   margin-left: 31%;
+  margin-right: 0.25em;
+  container-type: inline-size;
   text-align: left;
 }
 .stat img {
@@ -220,7 +242,7 @@ main {
   font-size: 0.58em;
 }
 .stat strong {
-  font-size: 1em;
+  font-size: min(1em, 20cqi);
 }
 .menu-stats .stat {
   flex: 1;
@@ -238,18 +260,15 @@ main {
 .scene {
   --scene-lift: 5%;
   --dock-top: calc(57.78% - var(--scene-lift));
+  --destination-height: 52px;
+  --ferry-clearance: calc(var(--edge) + 3px);
 }
 .scene .boat {
-  bottom: calc(100% - var(--dock-top) + var(--edge) + 3px);
+  bottom: calc(100% - var(--dock-top) + var(--ferry-clearance));
   z-index: auto;
 }
-.menu-boat {
-  width: calc(760 * var(--u));
-  left: 70.83%;
-  top: 48.89%;
-}
 .seat,
-.gate,
+.signpost,
 .passenger {
   padding: 0;
   min-width: 0;
@@ -259,26 +278,27 @@ main {
 }
 .seat {
   position: absolute;
-  width: 10%;
-  height: 22%;
+  width: 12.5%;
+  height: 28.5%;
   translate: -50% 0;
   background: url('art/seat.png') left bottom / 100% 100% no-repeat;
 }
 .seat .figure {
   position: absolute;
-  left: 56%;
-  bottom: 2%;
+  /* The cushion sits forward of the backrest. */
+  left: 52%;
+  bottom: 3%;
   translate: -50% 0;
-  height: 103%;
+  height: 95%;
 }
 .badge {
   position: absolute;
-  top: -10%;
-  right: 88%;
+  top: -8%;
+  right: 83%;
   background: var(--paper);
   border: 0.12em solid #bf3f2b;
-  min-width: 57%;
-  height: 48%;
+  min-width: 46%;
+  height: 37%;
   display: grid;
   place-items: center;
   font-size: calc(21 * var(--u));
@@ -358,6 +378,13 @@ main {
   width: calc(220 * var(--u));
   font-size: calc(28 * var(--u));
 }
+.reset-seating {
+  color: #fff;
+  min-height: 44px;
+  padding-inline: 0.8em;
+  font-size: max(14px, calc(20 * var(--u)));
+  white-space: nowrap;
+}
 .destination {
   display: grid;
   grid-template-columns: 60px 48fr 52fr 60px;
@@ -366,7 +393,7 @@ main {
   translate: -50% 0;
   top: 3.11%;
   width: calc(620 * var(--u));
-  height: 52px;
+  height: var(--destination-height);
   align-items: center;
   font-size: calc(26 * var(--u));
   color: #fff5dc;
@@ -412,9 +439,11 @@ main {
   left: 50%;
   translate: -50% 0;
   width: calc(940 * var(--u));
-  background: #e8a04a url('art/planks.png') repeat;
+  background:
+    linear-gradient(#e8a04a40, #e8a04a40),
+    #e8a04a url('art/planks.png');
   background-size: calc(240 * var(--u)) calc(120 * var(--u));
-  outline: var(--edge) solid var(--ink);
+  outline: max(2px, calc(0.65 * var(--edge))) solid var(--ink);
 }
 .dock-railing {
   position: absolute;
@@ -477,34 +506,74 @@ main {
   justify-content: center;
 }
 .lane {
+  --signpost-scale: calc(var(--u) / 2);
+  --signpost-width: calc(184 * var(--u));
+  --signpost-top: -4%;
+  --signpost-post-width: calc(69 * var(--signpost-scale));
+  --signpost-board-top: calc(35 * var(--signpost-scale));
+  --signpost-board-height: calc(116 * var(--signpost-scale));
   width: 50%;
   position: relative;
   text-align: center;
 }
-.gate {
+.signpost {
+  display: block;
   position: relative;
-  top: -4%;
-  width: calc(240 * var(--u));
-  aspect-ratio: 427 / 364;
-  background: url('art/gate.png') center / contain no-repeat;
+  top: var(--signpost-top);
+  width: var(--signpost-width);
+  height: calc(388 * var(--signpost-scale));
+  margin-inline: auto;
+  background:
+    url('art/signpost-post-right@2x.png') left top / var(--signpost-post-width)
+    100% no-repeat;
 }
-.gate span {
+.signpost span {
   position: absolute;
-  inset: 52% 24% auto;
-  transform: translateY(-50%);
+  inset: var(--signpost-board-top) 0 auto calc(66 * var(--signpost-scale));
+  display: grid;
+  place-items: center;
+  height: var(--signpost-board-height);
+  border-inline: calc(40 * var(--signpost-scale)) solid transparent;
+  border-image: url('art/signpost-board@2x.png') 0 40 fill / 0 1 stretch;
   font-size: calc(22 * var(--u));
   color: #fff5dc;
 }
-.gate[aria-pressed='true'] span {
+.signpost[aria-pressed='true'] span {
   color: #ffd24a;
+  font-weight: 800;
 }
-.harbor :is(.available, [aria-pressed='true']):is(.gate, .seat, .passenger) {
-  filter: drop-shadow(2px 0 #ffd24a) drop-shadow(-2px 0 #ffd24a)
-    drop-shadow(0 2px #ffd24a) drop-shadow(0 -2px #ffd24a);
+.lane:last-child .signpost {
+  background-image: url('art/signpost-post-left@2x.png');
+  background-position: right top;
+}
+.lane:last-child .signpost span {
+  inset-inline: 0 calc(66 * var(--signpost-scale));
+}
+.harbor
+  :is(.available, [aria-pressed='true']):is(.signpost, .seat, .passenger) {
+  --selection-edge: 2px;
+  filter: drop-shadow(var(--selection-edge) 0 #ffd24a)
+    drop-shadow(calc(-1 * var(--selection-edge)) 0 #ffd24a)
+    drop-shadow(0 var(--selection-edge) #ffd24a)
+    drop-shadow(0 calc(-1 * var(--selection-edge)) #ffd24a);
+}
+.harbor .signpost[aria-pressed='true'] {
+  --selection-edge: 1px;
 }
 .queue {
+  /* Keep the scrollable queue below the board and clear of the outer post. */
+  --post-clearance: max(
+    4%,
+    calc((100% - var(--signpost-width)) / 2 + var(--signpost-post-width) + 2px)
+  );
   position: absolute;
-  inset: calc(184 * var(--u)) 4% 0;
+  inset: calc(
+      var(--signpost-top) +
+      var(--signpost-board-top) +
+      var(--signpost-board-height) +
+      2px
+    )
+    4% 0 var(--post-clearance);
   display: flex;
   align-content: start;
   justify-content: safe center;
@@ -512,8 +581,11 @@ main {
   align-items: flex-start;
   padding: 4px;
 }
+.lane:last-child .queue {
+  inset-inline: 4% var(--post-clearance);
+}
 .passenger {
-  flex: 0 0 calc(58 * var(--u));
+  flex: 0 1 calc(58 * var(--u));
   height: calc(100 * var(--u));
   background: transparent;
 }
@@ -550,18 +622,17 @@ main {
   white-space: nowrap;
   padding-inline: 1em;
 }
-#undo {
+#ports {
+  display: none;
   --surface: url('art/ui-button-orange-slim.png');
-  min-width: calc(200 * var(--u));
 }
 .menu-actions button:not(.primary):active,
-#undo:not(:disabled):active {
+#ports:not(:disabled):active {
   --surface: url('art/ui-button-orange-pressed.png');
 }
 #sail {
   min-width: calc(310 * var(--u));
 }
-.forecast,
 .lesson,
 .menu,
 .result {
@@ -571,15 +642,161 @@ main {
 .lesson {
   font-weight: 600;
 }
-.forecast details + details {
-  border-top: 1px solid #bb9567;
+.port-overview {
+  position: absolute;
+  z-index: 2;
+  top: 4%;
+  right: 2.5%;
+  width: 15%;
+  display: grid;
+  gap: calc(20 * var(--u));
+  container-type: inline-size;
 }
-.forecast summary {
-  cursor: pointer;
-  padding: 14px 0;
+.port-overview :is(h3, .port-arrival) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
-.forecast-body {
-  padding: 0 0 12px 16px;
+.port-card,
+.ports-sheet {
+  background: #fbe3b1;
+  color: var(--ink);
+  border: 2px solid #65351e;
+  border-radius: 10px;
+}
+.port-card {
+  min-width: 0;
+  padding: 0.7em;
+  box-shadow: inset 0 -3px #e2b883;
+}
+.port-overview .port-card {
+  font-size: clamp(12px, 11cqi, 22px);
+}
+.port-card header,
+.port-arrivals,
+.ports-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35em 0.55em;
+}
+.port-card h3,
+.port-arrival,
+.port-letter,
+.ports-count {
+  border: 1px solid #65351e;
+  background: #1c5962;
+  color: #ffcc56;
+  font-weight: 800;
+}
+.port-card h3 {
+  margin: 0;
+  padding: 0.08em 0.55em;
+  border-radius: 5px;
+  font-size: 1.15em;
+}
+.port-portraits {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.3em;
+  margin-block: 0.55em;
+}
+.port-portrait {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #f2d49f;
+  border: 1px solid #d6ad78;
+  border-radius: 0.45em;
+}
+.port-portrait .figure {
+  position: absolute;
+  top: 0;
+  left: -10%;
+  width: 120%;
+  max-width: none;
+}
+.port-letter {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  border-radius: 0.3em;
+  font-size: min(1em, 45cqi);
+  min-width: 1.2em;
+  text-align: center;
+  line-height: 1.1;
+}
+.port-arrivals {
+  font-size: 0.9em;
+}
+.port-overview .port-arrivals {
+  align-items: flex-start;
+  flex-direction: column;
+}
+.port-arrival {
+  padding: 0.08em 0.65em;
+  border-radius: 1em;
+  white-space: nowrap;
+}
+.port-overview .port-arrival {
+  white-space: normal;
+}
+.port-arrival:not(.has-arrivals) {
+  background: #f2d49f;
+  color: var(--ink);
+  font-weight: 600;
+}
+.port-arrival.has-arrivals,
+.ports-count {
+  color: #fff;
+}
+.ports-count {
+  min-width: 1.65em;
+  padding: 0.15em 0.3em;
+  border-radius: 1em;
+  font-size: 0.8em;
+}
+.ports-sheet {
+  width: min(calc(100% - 2rem), 38rem);
+  max-height: 90dvh;
+  padding: 1.2rem;
+  overflow: auto;
+}
+.ports-sheet::backdrop {
+  background: rgb(49 23 13 / 55%);
+}
+.ports-heading {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.ports-heading h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.ports-heading p {
+  margin: 0;
+  font-size: 0.9em;
+}
+.ports-heading button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: #b82e2e;
+  border: 2px solid #6f1e1e;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.4em;
+  line-height: 1;
+}
+.ports-grid {
+  display: grid;
+  gap: 1rem;
+}
+.ports-sheet .port-portraits {
+  width: min(100%, 17em);
 }
 .menu,
 .result,
@@ -637,10 +854,15 @@ main {
   }
 }
 @media (max-width: 740px), (orientation: portrait) {
+  :root:has(.scene) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
   .harbor {
     --u: min(0.25641vw, 0.15svh);
     --edge: max(2px, calc(4 * var(--u)));
-    height: max(100svh, calc(820 * var(--u)));
+    --harbor-height: max(100svh, calc(820 * var(--u)));
+    height: var(--harbor-height);
     background-size: calc(96 * var(--u)) calc(48 * var(--u));
   }
   .sky-decor {
@@ -666,10 +888,15 @@ main {
     width: 10%;
     top: 5%;
   }
+  .sunset {
+    height: auto;
+    padding: 5.45svh 0 12px;
+  }
+  .sunset::after {
+    display: none;
+  }
   .menu-column {
-    left: 50%;
-    translate: -50% 0;
-    top: 5.45%;
+    margin-inline: auto;
     width: calc(320 * var(--u));
     gap: calc(12 * var(--u));
   }
@@ -709,10 +936,6 @@ main {
     width: calc(380 * var(--u));
     left: 50%;
   }
-  .menu-boat {
-    top: auto;
-    bottom: .7%;
-  }
   .horizon .cloud {
     left: 7%;
     top: 78%;
@@ -730,13 +953,49 @@ main {
     width: auto;
     font-size: calc(17 * var(--u));
   }
+  .reset-seating {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    top: calc(var(--destination-top) + var(--destination-height) + 8px - 0.0166 * var(--harbor-height));
+  }
   .destination {
-    top: 10%;
-    width: 92.82%;
-    font-size: calc(18 * var(--u));
+    top: var(--destination-top);
+    width: min(92.82%, calc(400 * var(--destination-scale)));
+    grid-template-columns: var(--destination-end) 48fr 52fr var(--destination-end);
+    border-image-width: 0 var(--destination-end);
+    container-type: inline-size;
+    font-size: calc(18 * var(--destination-scale));
+  }
+  .destination strong {
+    font-size: min(1em, calc((100cqw - 2 * var(--destination-end)) * 0.056));
+    white-space: nowrap;
+  }
+  .destination button {
+    width: calc(41 * var(--destination-scale));
+    height: calc(34 * var(--destination-scale));
+  }
+  #previous-shore {
+    translate: calc(8 * var(--destination-scale)) 0;
+  }
+  #next-shore {
+    translate: calc(-8 * var(--destination-scale)) 0;
   }
   .scene {
-    --dock-top: calc(50.24% - var(--scene-lift));
+    --harbor-height: 100dvh;
+    --destination-top: 10dvh;
+    --destination-scale: clamp(0.72px, var(--u), 0.9px);
+    --destination-height: calc(52 * var(--destination-scale));
+    --destination-end: calc(60 * var(--destination-scale));
+    --dock-top: 45.24dvh;
+  }
+  .scene .boat {
+    /* Keep the ferry below the destination bar and against the quay. */
+    width: auto;
+    height: min(
+      calc(380 * var(--u) * 535 / 980),
+      calc(var(--dock-top) - var(--destination-top) - var(--destination-height) - var(--ferry-clearance) - 8px)
+    );
   }
   .quay {
     width: 100%;
@@ -748,14 +1007,12 @@ main {
   .lanes {
     inset: 5% 0 30%;
   }
-  .gate {
-    width: calc(160 * var(--u));
+  .lane {
+    --signpost-scale: calc(var(--u) / 3);
+    --signpost-width: calc(128 * var(--u));
   }
-  .gate span {
+  .signpost span {
     font-size: calc(15 * var(--u));
-  }
-  .queue {
-    top: calc(125 * var(--u));
   }
   .passenger {
     flex-basis: calc(40 * var(--u));
@@ -775,9 +1032,9 @@ main {
   .speech.ashore {
     bottom: 16%;
   }
-  .action-bar {
+  .scene .action-bar {
     width: 92.82%;
-    bottom: 2.85%;
+    bottom: max(2.85%, env(safe-area-inset-bottom));
     gap: calc(16 * var(--u));
   }
   .action-bar button {
@@ -785,8 +1042,12 @@ main {
     font-size: calc(22 * var(--u));
     padding-inline: 0.4em;
   }
-  #undo {
+  #ports {
+    display: flex;
     min-width: 28%;
+  }
+  .port-overview {
+    display: none;
   }
   #sail {
     min-width: 0;
