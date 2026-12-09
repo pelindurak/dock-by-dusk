@@ -37,6 +37,18 @@ const names = [
   'June',
   'Ash',
   'Iris',
+  'Ayla',
+  'Cleo',
+  'Dara',
+  'Eden',
+  'Hugo',
+  'Juno',
+  'Lina',
+  'Mae',
+  'Orla',
+  'Rory',
+  'Theo',
+  'Vera',
 ]
 
 export const utcDay = (date = new Date()) => date.toISOString().slice(0, 10)
@@ -136,7 +148,7 @@ export function dailyBoard(day: string): Board {
       left -= batch.length
     }
   }
-  for (let crossing = 1; crossing <= crossings; crossing++) {
+  for (let crossing = 1; crossing <= board.departures; crossing++) {
     const wave: number[][] = []
     for (let left = random() < 0.5 ? 2 : 3; left > 0; ) {
       const least = Math.min(...Object.values(totals))

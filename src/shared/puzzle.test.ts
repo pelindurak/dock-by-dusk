@@ -135,6 +135,8 @@ test('daily content is reproducible, bounded and balanced across 366 seeds', () 
       .toISOString()
       .slice(0, 10)
     const board = dailyBoard(day)
+    assert.equal(board.departures, 12)
+    assert.equal(board.waves.length, board.departures + 1)
     assert.deepEqual(dailyBoard(day), board)
     const initial = start(board)
     assert.deepEqual(

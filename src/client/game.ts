@@ -104,11 +104,13 @@ function updateClock() {
     .join(':')
 }
 
+const duskSky = `<div class="sky-decor" aria-hidden="true">${art('prop-sun-setting', 'sun')}${art('prop-cloud-large', 'cloud')}${art('prop-cloud-small', 'cloud far')}${art('prop-birds', 'gull')}</div>`
+
 function menu() {
   edition.textContent = 'DAILY PUZZLE'
   show(
     `<section class="harbor sunset">
-      <div class="sky-decor" aria-hidden="true">${art('prop-sun-setting', 'sun')}${art('prop-cloud-large', 'cloud')}${art('prop-cloud-small', 'cloud far')}${art('prop-birds', 'gull')}</div>
+      ${duskSky}
       <div class="menu-column">
         <h1 class="sign">DOCK BY DUSK</h1>
         <div class="menu-actions">
@@ -171,13 +173,52 @@ function wishIcon(rider: Passenger) {
   return rider.preference === 'Friend' ? '♥' : '↔'
 }
 
+function positionPassengerHint() {
+  const speech = root.querySelector<HTMLElement>('.speech')
+  if (!speech) return
+
+  const scene = element('.scene', root).getBoundingClientRect()
+  const sprite = element(
+    '.scene :is(.seat, .passenger)[aria-pressed="true"] .figure',
+    root,
+  )
+  const rider = sprite.getBoundingClientRect()
+  const queue = sprite.closest('.queue')?.getBoundingClientRect()
+  speech.hidden =
+    !!queue && (rider.right <= queue.left || rider.left >= queue.right)
+  if (speech.hidden) return
+
+  const gap = 6
+  const center = (rider.left + rider.right) / 2 - scene.left
+  const above = rider.top - scene.top - speech.offsetHeight - gap
+  const below = rider.bottom - scene.top + gap
+  const maxLeft = scene.width - speech.offsetWidth - gap
+  const maxTop = scene.height - speech.offsetHeight - gap
+  const preferBelow =
+    queue && matchMedia('(max-width: 740px), (orientation: portrait)').matches
+  const top = (preferBelow && below <= maxTop) || above < gap ? below : above
+  const left = Math.min(center - speech.offsetWidth / 2, maxLeft)
+
+  speech.style.left = `${Math.max(gap, left)}px`
+  speech.style.top = `${Math.max(gap, Math.min(top, maxTop))}px`
+}
+
+window.addEventListener('resize', positionPassengerHint)
+root.addEventListener('scroll', positionPassengerHint, true)
+root.addEventListener('load', positionPassengerHint, true)
+
 const lessons = [
-  `Tap Ada, then an empty seat. Select ${shoreNames.B} and sail. Each crossing advances the clock toward dusk.`,
+  `Tap Ada, then an empty seat. Select ${shoreNames.B} and sail. Each crossing takes one hour.`,
   `Milo wants a window. Seat him in the window row, then sail to ${shoreNames.C}.`,
   `Pia wants the snack kiosk. Seat her next to the kiosk and sail to ${shoreNames.A}.`,
   `Ari wants to ride with Nora. Put both aboard, then sail to ${shoreNames.B}.`,
 ]
 const tutorialRoute: Shore[] = ['B', 'C', 'A', 'B']
+
+function ferryHour() {
+  const startHour = practice ? 18 - board.departures : 6
+  return startHour + round.sailed
+}
 
 function renderPlay(focus?: string, boardedSeat?: number) {
   edition.textContent = practice ? 'TUTORIAL' : `PUZZLE #${puzzleNumber(day)}`
@@ -188,9 +229,8 @@ function renderPlay(focus?: string, boardedSeat?: number) {
     0,
   )
   const daylight = round.sailed / board.departures
-  const minutes = 360 + Math.round(720 * daylight)
-  const hour = Math.floor(minutes / 60)
-  const time = `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`
+  const hour = ferryHour()
+  const time = `${hour % 12 || 12}:00 ${hour < 12 ? 'AM' : 'PM'}`
   const lastRide = round.sailed + 1 === board.departures
   const boarding = selected !== null && waiting.includes(selected)
   const seatingChanged = deck.some(
@@ -252,7 +292,7 @@ function renderPlay(focus?: string, boardedSeat?: number) {
           <div class="queue">${riders.map(r => `<button class="passenger" id="rider-${r.id}" data-action="rider" data-value="${r.id}" aria-label="${riderLabel(r)}" aria-pressed="${selected === r.id}">${figure(r.portrait)}</button>`).join('')}</div></section>`
         })
         .join('')}</div></div>
-      ${selected !== null ? `<aside class="speech panel ${deck.includes(selected) ? 'aboard' : 'ashore'}" role="status"><div>Gets off at ${shoreNames[passengerAt(board, selected).to]}</div><div>${wishIcon(passengerAt(board, selected))} ${wish(passengerAt(board, selected))}</div></aside>` : ''}
+      ${selected !== null ? `<aside class="speech panel" role="status"><div>Gets off at ${shoreNames[passengerAt(board, selected).to]}</div><div>${wishIcon(passengerAt(board, selected))} ${wish(passengerAt(board, selected))}</div></aside>` : ''}
     <p class="${practice ? 'lesson' : 'sr-only'} hint" role="status">${practice ? hint : feedback || hint}</p>
       <div class="action-bar"><button id="ports" data-action="ports" aria-haspopup="dialog" aria-controls="ports-forecast" aria-label="Ports, ${portCount} waiting across both other ports"><span>Ports</span><span class="ports-count">${portCount}</span></button>
       ${canReturn ? '<button class="return" data-action="return" aria-label="Return rider to the quay" title="Return rider to the quay">↩</button>' : ''}
@@ -270,6 +310,7 @@ function renderPlay(focus?: string, boardedSeat?: number) {
   </section>`,
     focus,
   )
+  positionPassengerHint()
 }
 
 function forecast(shore: Shore) {
@@ -360,21 +401,40 @@ async function cross() {
 
 function result() {
   show(
-    `<section class="result"><h1 tabindex="-1">$${round.coins}</h1>
-    <p>Dusk · 18:00 · Ferry service closed</p>
-    <p>${round.delivered} delivered · $${round.tips} in tips</p>
-    ${practice ? '' : '<p id="save-status" role="status"></p>'}
-    <button class="primary" data-action="replay">${practice ? 'Play Today' : 'Play again'}</button>
-    ${
-      practice
-        ? ''
-        : `<div class="share"><label for="share-text">Share your score</label>
-      <input id="share-text" readonly value="${shareText(day, round.coins)}">
-      <button data-action="copy">Copy score</button>
-      ${profile.signedIn ? '<button data-action="comment" disabled>Post best score as a comment</button>' : ''}
-    </div><p id="share-status" role="status"></p>`
-    }
-  </section>`,
+    `<section class="harbor result">
+      ${duskSky}
+      <div class="result-layout">
+        <div class="result-card">
+          <header class="result-heading">
+            <p>${practice ? 'Tutorial complete' : `${String(ferryHour()).padStart(2, '0')}:00 · Ferry service closed`}</p>
+            <h1 tabindex="-1">${art('icon-coin')}<span class="sr-only">Total earned </span>$${round.coins}</h1>
+          </header>
+          <dl class="result-stats">
+            <div><dt>Passengers delivered</dt><dd>${round.delivered}</dd></div>
+            <div><dt>Tips earned</dt><dd>$${round.tips}</dd></div>
+          </dl>
+          ${practice ? '' : '<p id="save-status" role="status"></p>'}
+          <div class="result-actions">
+            <button class="primary" data-action="replay">${practice ? 'Play Today' : 'Play again'}</button>
+            <button data-action="home">Main menu</button>
+          </div>
+          ${
+            practice
+              ? ''
+              : `<div class="share">
+                <label for="share-text">Share your score</label>
+                <div class="share-row">
+                  <input id="share-text" readonly value="${shareText(day, round.coins)}">
+                  <button data-action="copy"><span class="copy-check" aria-hidden="true">✓</span>Copy score</button>
+                </div>
+                ${profile.signedIn ? '<button data-action="comment" disabled>Post best score as a comment</button>' : ''}
+                <p id="share-status" role="status"></p>
+              </div>`
+          }
+        </div>
+        ${art('ferry-exterior', 'result-ferry')}
+      </div>
+    </section>`,
     'h1',
   )
   if (!practice) save()
@@ -412,47 +472,75 @@ function save() {
     })
 }
 
-function week() {
-  const today = utcDay(correctedTime())
+function showScorePage(title: string, content: string) {
   show(
-    `<section class="menu"><h1 tabindex="-1">This Week</h1><p>$${profile.weekly} this week</p>
-    ${playableDays(today)
-      .map(
-        date => `<button data-action="day" data-value="${date}">
-      ${date === today ? 'Today' : new Intl.DateTimeFormat('en', {weekday: 'long', timeZone: 'UTC'}).format(new Date(date))}
-      · #${puzzleNumber(date)} · ${profile.best[date] === undefined ? 'Play' : `$${profile.best[date]}`}</button>`,
-      )
-      .join('')}
+    `<section class="score-page">
+      <div class="score-card">
+        <header class="score-heading">
+          <h1 tabindex="-1">${title}</h1>
+          <button class="score-back" data-action="home">← Main menu</button>
+        </header>
+        ${content}
+      </div>
     </section>`,
     'h1',
   )
 }
 
+function week() {
+  const today = utcDay(correctedTime())
+  const weekday = new Intl.DateTimeFormat('en', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  })
+  showScorePage(
+    'This Week',
+    `<p class="score-row">Week total <strong>$${profile.weekly}</strong></p>
+    <ul class="week-days" role="list">${playableDays(today)
+      .map(date => {
+        const best = profile.best[date]
+        return `<li><button class="score-row" data-action="day" data-value="${date}">
+          <span>${date === today ? 'Today' : weekday.format(new Date(date))}<small>Puzzle #${puzzleNumber(date)}</small></span>
+          <strong>${best === undefined ? 'Play' : `$${best}`}</strong>
+        </button></li>`
+      })
+      .join('')}</ul>`,
+  )
+}
+
 async function leaderboard() {
-  show(
-    '<section class="menu"><h1 tabindex="-1">Leaderboard</h1><div id="rankings" role="status">Loading scores…</div></section>',
-    'h1',
+  showScorePage(
+    'Leaderboard',
+    '<p id="rankings-status" role="status">Loading scores…</p><div id="rankings" hidden></div>',
   )
   const rankings = element('#rankings', root)
+  const status = element('#rankings-status', root)
   try {
-    const rows = local
+    const {daily, weekly} = local
       ? {daily: [previewScore('daily')], weekly: [previewScore('weekly')]}
       : await request<{daily: Ranking[]; weekly: Ranking[]}>('/api/leaderboard')
-    rankings.innerHTML = Object.entries(rows)
-      .map(
-        ([period, entries]) =>
-          `<h2>${period === 'daily' ? 'Today' : 'This Week'}</h2>${
-            entries.length
-              ? `<ol>${entries.map(entry => `<li><span class="rank-name"></span> <strong>$${entry.score}</strong></li>`).join('')}</ol>`
-              : '<p>No scores yet.</p>'
-          }`,
-      )
-      .join('')
-    rankings.querySelectorAll('.rank-name').forEach((name, index) => {
-      name.textContent = [...rows.daily, ...rows.weekly][index]?.name ?? ''
-    })
+    for (const {title, entries} of [
+      {title: 'Today', entries: daily},
+      {title: 'This Week', entries: weekly},
+    ]) {
+      const section = document.createElement('section')
+      section.className = 'ranking-group'
+      section.innerHTML = `<h2>${title}</h2>${entries.length ? '<ol></ol>' : '<p>No scores yet.</p>'}`
+      for (const entry of entries) {
+        const item = document.createElement('li')
+        item.innerHTML =
+          '<div class="score-row"><span></span><strong></strong></div>'
+        element('span', item).textContent = entry.name
+        element('strong', item).textContent = `$${entry.score}`
+        element('ol', section).append(item)
+      }
+      rankings.append(section)
+    }
+    rankings.hidden = false
+    status.className = 'sr-only'
+    status.textContent = 'Rankings loaded.'
   } catch {
-    rankings.textContent = 'Could not load rankings.'
+    status.textContent = 'Could not load rankings.'
   }
 }
 
@@ -470,6 +558,10 @@ root.addEventListener('click', async event => {
   if (!button) return
   const value = button.dataset.value ?? ''
   switch (button.dataset.action) {
+    case 'home':
+      menu()
+      element<HTMLButtonElement>('[data-action="today"]', root).focus()
+      break
     case 'today':
       begin(utcDay(correctedTime()))
       break
@@ -524,8 +616,11 @@ root.addEventListener('click', async event => {
       const field = element<HTMLInputElement>('#share-text', root)
       try {
         await navigator.clipboard.writeText(field.value)
-        element('#share-status', root).textContent = 'Score copied.'
+        button.dataset.copied = 'true'
+        button.setAttribute('aria-label', 'Copy score (copied)')
       } catch {
+        delete button.dataset.copied
+        button.removeAttribute('aria-label')
         field.focus()
         field.select()
       }
