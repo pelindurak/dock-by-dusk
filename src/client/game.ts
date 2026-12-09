@@ -17,7 +17,7 @@ import {
   shores,
   start,
 } from '../shared/puzzle.ts'
-import {art, figure, seatPosition, stat} from './scene.ts'
+import {art, figure, quayPosition, seatPosition, stat} from './scene.ts'
 
 const shoreNames: Record<Shore, string> = {
   A: 'Ashwake',
@@ -183,10 +183,6 @@ function positionPassengerHint() {
     root,
   )
   const rider = sprite.getBoundingClientRect()
-  const queue = sprite.closest('.queue')?.getBoundingClientRect()
-  speech.hidden =
-    !!queue && (rider.right <= queue.left || rider.left >= queue.right)
-  if (speech.hidden) return
 
   const gap = 6
   const center = (rider.left + rider.right) / 2 - scene.left
@@ -195,7 +191,8 @@ function positionPassengerHint() {
   const maxLeft = scene.width - speech.offsetWidth - gap
   const maxTop = scene.height - speech.offsetHeight - gap
   const preferBelow =
-    queue && matchMedia('(max-width: 740px), (orientation: portrait)').matches
+    sprite.closest('.waiting-area') &&
+    matchMedia('(max-width: 740px), (orientation: portrait)').matches
   const top = (preferBelow && below <= maxTop) || above < gap ? below : above
   const left = Math.min(center - speech.offsetWidth / 2, maxLeft)
 
@@ -315,18 +312,26 @@ function renderPlay(focus?: string, boardedSeat?: number) {
           .join('')}
       </section>
       <div class="quay">
+      <svg class="quay-planks" aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="xMinYMin slice">
+        <defs>
+          <pattern id="quay-plank-tile" patternUnits="userSpaceOnUse" width="180" height="45" viewBox="12 51 408 102">
+            <image href="art/planks.png" width="432" height="214"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#quay-plank-tile)"/>
+      </svg>
       <div class="dock-railing" aria-hidden="true">
         <div class="dock-rail back">${'<span></span>'.repeat(6)}</div>
         <div class="dock-rail left">${'<span></span>'.repeat(3)}</div>
         <div class="dock-rail right">${'<span></span>'.repeat(3)}</div>
       </div><div class="lanes">${destinations
         .map(shore => {
-          const riders = waiting
+          const riders = round.queues[round.shore]
             .map(id => passengerAt(board, id))
             .filter(r => r.to === shore)
           const name = shoreNames[shore]
           return `<section class="lane" aria-label="${name} queue"><button class="signpost" id="signpost-${shore}" data-action="target" data-value="${shore}" aria-label="Set destination to ${name}" aria-pressed="${target === shore}"><span>${name}</span></button>
-          <div class="queue">${riders.map(r => `<button class="passenger" id="rider-${r.id}" data-action="rider" data-value="${r.id}" aria-label="${riderLabel(r)}" aria-pressed="${selected === r.id}">${figure(r.portrait)}</button>`).join('')}</div></section>`
+          <div class="waiting-area">${riders.map((r, spot) => deck.includes(r.id) ? '' : `<button class="passenger" style="${quayPosition(spot)}" id="rider-${r.id}" data-action="rider" data-value="${r.id}" aria-label="${riderLabel(r)}" aria-pressed="${selected === r.id}">${figure(r.portrait)}</button>`).join('')}</div></section>`
         })
         .join('')}</div></div>
       ${selected !== null ? `<aside class="speech panel" role="status"><div>Gets off at ${shoreNames[passengerAt(board, selected).to]}</div><div>${wishIcon(passengerAt(board, selected))} ${wish(passengerAt(board, selected))}</div></aside>` : ''}

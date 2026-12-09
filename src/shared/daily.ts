@@ -49,6 +49,69 @@ const names = [
   'Rory',
   'Theo',
   'Vera',
+  'Asha',
+  'Ben',
+  'Cora',
+  'Dani',
+  'Ezra',
+  'Fern',
+  'Gus',
+  'Hana',
+  'Ida',
+  'Jay',
+  'Kai',
+  'Liv',
+  'Mona',
+  'Noel',
+  'Omar',
+  'Paz',
+  'Quinn',
+  'Rosa',
+  'Sage',
+  'Tao',
+  'Uri',
+  'Val',
+  'Wren',
+  'Yara',
+  'Zara',
+  'Leon',
+  'Ines',
+  'Abel',
+  'Alma',
+  'Anya',
+  'Axel',
+  'Bram',
+  'Cai',
+  'Cass',
+  'Dale',
+  'Davi',
+  'Drew',
+  'Earl',
+  'Etta',
+  'Evan',
+  'Fleur',
+  'Gail',
+  'Glen',
+  'Hope',
+  'Ivan',
+  'Jade',
+  'Joel',
+  'Kaiya',
+  'Lars',
+  'Leia',
+  'Lyle',
+  'Mari',
+  'Neve',
+  'Noelani',
+  'Opal',
+  'Paco',
+  'Reed',
+  'Rosaura',
+  'Seth',
+  'Tara',
+  'Teo',
+  'Wynn',
+  'Yves',
 ]
 
 export const utcDay = (date = new Date()) => date.toISOString().slice(0, 10)
@@ -142,7 +205,7 @@ export function dailyBoard(day: string): Board {
     return [add(shore, pref)]
   }
   for (const shore of shores) {
-    for (let left = 3; left > 0; ) {
+    for (let left = 8; left > 0; ) {
       const batch = group(shore, left)
       initial.push(batch)
       left -= batch.length
@@ -150,7 +213,8 @@ export function dailyBoard(day: string): Board {
   }
   for (let crossing = 1; crossing <= board.departures; crossing++) {
     const wave: number[][] = []
-    for (let left = random() < 0.5 ? 2 : 3; left > 0; ) {
+    const arrivals = random() < 0.5 ? 6 : 7
+    for (let left = arrivals; left > 0; ) {
       const least = Math.min(...Object.values(totals))
       const batch = group(
         pick(shores.filter(shore => totals[shore] <= least + 1)),

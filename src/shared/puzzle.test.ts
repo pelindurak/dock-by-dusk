@@ -91,19 +91,20 @@ test('friends qualify at departure even when they get off at different shores', 
 })
 
 test('boarding clears room before arrivals, and an overflowing pair stays together', () => {
-  const passengers = Array.from({length: 7}, (_, id) => ({...rider, id}))
+  const passengers = Array.from({length: 12}, (_, id) => ({...rider, id}))
+  const initial = passengers.slice(0, 10).map(({id}) => [id])
   const board: Board = {
     start: 'A',
     departures: 1,
     passengers,
-    waves: [[[0], [1], [2], [3], [4]], [[5, 6]]],
+    waves: [initial, [[10, 11]]],
   }
   assert.deepEqual(
     sail(board, start(board), depart('B', 0)).queues.A,
-    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
   )
   const last = sail(board, start(board), depart('B', 0, 1))
-  assert.deepEqual(last.queues.A, [2, 3, 4, 5, 6])
+  assert.deepEqual(last.queues.A, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
   assert.equal(last.coins, 0)
   assert.throws(() => sail(board, last, depart('C', 0, 1)))
 })
@@ -141,10 +142,10 @@ test('daily content is reproducible, bounded and balanced across 366 seeds', () 
     const initial = start(board)
     assert.deepEqual(
       shores.map(shore => initial.queues[shore].length),
-      [3, 3, 3],
+      [8, 8, 8],
     )
     for (const wave of board.waves.slice(1))
-      assert.ok([2, 3].includes(wave.flat().length))
+      assert.ok([6, 7].includes(wave.flat().length))
     assert.equal(
       new Set(board.passengers.map(passenger => passenger.name)).size,
       board.passengers.length,
@@ -172,7 +173,7 @@ test('daily content is reproducible, bounded and balanced across 366 seeds', () 
     let round = initial
     while (round.sailed < board.departures) {
       round = sail(board, round, depart(round.shore === 'A' ? 'B' : 'A'))
-      assert.ok(shores.every(shore => round.queues[shore].length <= 5))
+      assert.ok(shores.every(shore => round.queues[shore].length <= 10))
     }
   }
   assert.notDeepEqual(dailyBoard('2026-12-08'), dailyBoard('2026-12-09'))

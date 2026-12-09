@@ -7,7 +7,7 @@ A daily ferry puzzle that runs inside a Reddit post. You run a small ferry betwe
 - **Three ports:** Ashwake, Brinewick and Cinderfin. You can sail from any port to any other.
 - **Twelve crossings:** each takes one hour, so the day runs from 6 AM to 6 PM. After the twelfth crossing, ferry service closes.
 - **Six seats:** three rows, with a window seat and an aisle seat in each. The snack kiosk is at the front, by row 1.
-- **Queues of up to five:** each port holds at most five waiting passengers. New passengers arrive at the ports after every crossing, and the Ports panel shows who is waiting now and who is arriving over the next two crossings.
+- **Queues of up to ten:** each port starts the daily puzzle with eight waiting passengers. Six or seven more arrive across the ports after each crossing. The Ports panel shows who is waiting and previews the next two crossings.
 - **One destination and one wish per passenger:**
   - **Window:** wants a window seat.
   - **Aisle:** wants an aisle seat.

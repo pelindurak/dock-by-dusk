@@ -2,7 +2,7 @@ export const shores = ['A', 'B', 'C'] as const
 export type Shore = (typeof shores)[number]
 export const seats = ['R1W', 'R1A', 'R2W', 'R2A', 'R3W', 'R3A'] as const
 export const crossings = 12
-export const queueCap = 5
+export const queueCap = 10
 
 export type Preference = 'Window' | 'Aisle' | 'Kiosk' | 'Friend'
 export type Passenger = {
