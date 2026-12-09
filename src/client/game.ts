@@ -207,13 +207,61 @@ window.addEventListener('resize', positionPassengerHint)
 root.addEventListener('scroll', positionPassengerHint, true)
 root.addEventListener('load', positionPassengerHint, true)
 
-const lessons = [
-  `Tap Ada, then an empty seat. Select ${shoreNames.B} and sail. Each crossing takes one hour.`,
-  `Milo wants a window. Seat him in the window row, then sail to ${shoreNames.C}.`,
-  `Pia wants the snack kiosk. Seat her next to the kiosk and sail to ${shoreNames.A}.`,
-  `Ari wants to ride with Nora. Put both aboard, then sail to ${shoreNames.B}.`,
-]
-const tutorialRoute: Shore[] = ['B', 'C', 'A', 'B']
+function tutorialStep() {
+  const riders = round.queues[round.shore].map(id => passengerAt(board, id))
+  const destination =
+    shoreNames[passengerAt(board, round.queues[round.shore][0]).to]
+  const waiting = riders.filter(rider => !deck.includes(rider.id))
+  const boarding = waiting.find(rider => rider.id === selected)
+  const seatGuide = {
+    Aisle: 'an empty aisle seat in the lower row',
+    Window: 'an empty window seat in the upper row',
+    Kiosk: 'either seat at the right end, beside the striped kiosk',
+    Friend: 'any empty seat',
+  }
+  if (boarding) {
+    return {
+      hint: `Tap ${seatGuide[boarding.preference]} to seat ${boarding.name}.`,
+      ready: false,
+    }
+  }
+  const next = waiting[0]
+  if (next) {
+    const hint =
+      riders.length > 1
+        ? `Ari wants to ride with Nora. Tap ${next.name} on the dock to board ${waiting.length === 1 ? 'the other friend' : 'the first friend'}.`
+        : `Tap ${next.name} under the ${destination} sign to see the seat request.`
+    return {hint, ready: false}
+  }
+  const misplaced = riders.find(
+    rider => !preferenceMet(rider, deck.indexOf(rider.id), deck),
+  )
+  if (misplaced) {
+    if (selected !== null && selected !== misplaced.id) {
+      return {
+        hint: `Tap ${passengerAt(board, selected).name} again to deselect, then move ${misplaced.name}.`,
+        ready: false,
+      }
+    }
+    const action =
+      selected === misplaced.id
+        ? 'Now tap'
+        : `Tap ${misplaced.name} on the ferry, then tap`
+    return {hint: `${action} ${seatGuide[misplaced.preference]}.`, ready: false}
+  }
+  if (shoreNames[target] !== destination) {
+    return {
+      hint: `Tap the ${destination} dock sign or use the destination arrows to choose ${destination}.`,
+      ready: false,
+    }
+  }
+  const action = round.sailed + 1 === board.departures ? 'Last ferry' : 'Sail'
+  const tip =
+    riders.length === 1
+      ? 'The check mark means this rider will tip $3 at drop-off.'
+      : 'Both requests are met. Friends can sit anywhere on the same ferry.'
+  return {hint: `${tip} Tap ${action} to ${destination}.`, ready: true}
+}
 
 function ferryHour() {
   const startHour = practice ? 18 - board.departures : 6
@@ -236,25 +284,14 @@ function renderPlay(focus?: string, boardedSeat?: number) {
   const seatingChanged = deck.some(
     (id, index) => id !== (round.deck[index]?.id ?? null),
   )
-  const hint = practice
-    ? lessons[round.sailed]
-    : 'Tap a passenger, then a seat. Tap two seats to move or swap.'
+  const step = practice ? tutorialStep() : undefined
   const canReturn =
     selected !== null &&
     deck.includes(selected) &&
     !round.deck.some(rider => rider?.id === selected)
-  const canSail =
-    target &&
-    (!practice ||
-      (target === tutorialRoute[round.sailed] &&
-        (board.waves[round.sailed]?.[0] ?? []).every(
-          id =>
-            deck.includes(id) &&
-            (round.sailed === 0 ||
-              preferenceMet(passengerAt(board, id), deck.indexOf(id), deck)),
-        )))
+  const canSail = step?.ready ?? true
   show(
-    `<section class="play" aria-label="Ferry crossing">
+    `<section class="play${practice ? ' training' : ''}" aria-label="Ferry crossing">
     <h1 tabindex="-1" class="sr-only">Crossing ${round.sailed + 1} of ${board.departures}, ${time}${lastRide ? ', last ferry' : ''}</h1>
     <div class="harbor scene phase-${Math.round(daylight * 4)}">
       <div class="horizon" aria-hidden="true">${art('prop-cloud-large', 'cloud')}</div>
@@ -293,11 +330,12 @@ function renderPlay(focus?: string, boardedSeat?: number) {
         })
         .join('')}</div></div>
       ${selected !== null ? `<aside class="speech panel" role="status"><div>Gets off at ${shoreNames[passengerAt(board, selected).to]}</div><div>${wishIcon(passengerAt(board, selected))} ${wish(passengerAt(board, selected))}</div></aside>` : ''}
-    <p class="${practice ? 'lesson' : 'sr-only'} hint" role="status">${practice ? hint : feedback || hint}</p>
       <div class="action-bar"><button id="ports" data-action="ports" aria-haspopup="dialog" aria-controls="ports-forecast" aria-label="Ports, ${portCount} waiting across both other ports"><span>Ports</span><span class="ports-count">${portCount}</span></button>
       ${canReturn ? '<button class="return" data-action="return" aria-label="Return rider to the quay" title="Return rider to the quay">↩</button>' : ''}
       <button class="primary" id="sail" data-action="sail" ${canSail ? '' : 'disabled'}>${art('icon-play')}${lastRide ? 'Last ferry' : 'Sail'} to ${shoreNames[target]}</button></div>
     </div>
+
+    ${step ? `<aside class="lesson" aria-label="Tutorial guidance"><strong>Tutorial &middot; Crossing ${round.sailed + 1} of ${board.departures}</strong><p class="hint" role="status">${step.hint}</p></aside>` : `<p class="sr-only hint" role="status">${feedback || 'Tap a passenger, then a seat. Tap two seats to move or swap.'}</p>`}
 
     <dialog class="ports-sheet" id="ports-forecast" aria-labelledby="ports-heading" aria-describedby="ports-legend">
       <header class="ports-heading">
@@ -413,6 +451,7 @@ function result() {
             <div><dt>Passengers delivered</dt><dd>${round.delivered}</dd></div>
             <div><dt>Tips earned</dt><dd>$${round.tips}</dd></div>
           </dl>
+          ${practice ? '<p>Each drop-off pays $5, plus a $3 tip if the rider’s request was met on any crossing. Riders stay aboard until their stop. In the daily puzzle, check the other ports to plan your 12 crossings before dusk.</p>' : ''}
           ${practice ? '' : '<p id="save-status" role="status"></p>'}
           <div class="result-actions">
             <button class="primary" data-action="replay">${practice ? 'Play Today' : 'Play again'}</button>
